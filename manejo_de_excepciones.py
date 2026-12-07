@@ -1,12 +1,11 @@
 # Esta librería sirve para mostrar mensajes de error
 # y evitar repetir las mismas instrucciones en otros archivos.
 
-
 # Funcion para avisar cuando un dato no se encuentra
 #Dato: dato que se busca (por ejemplo, "Paquete")
 #Clave: la Clave,folio,codigo del dato que se busca
 def dato_no_encontrado(Dato, Clave):
-    # Muestra el Dato de dato y su Clave
+    # Muestra el Dato y su Clave
     print(f"Error: {Dato} '{Clave}' no encontrado.")
 
 
