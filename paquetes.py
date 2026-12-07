@@ -1,4 +1,6 @@
 from rutas_y_ubicaciones import ubicaciones, rutas
+from tabla_hash import ubicaciones 
+from grafo import rutas
 
 PRIORIDADES = {1: "Estándar", 2: "Exprés", 3: "Urgente"}
 ESTADOS = ["Registrado", "En tránsito", "En reparto", "Entregado", "Cancelado"]
