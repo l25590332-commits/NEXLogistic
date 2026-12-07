@@ -3,15 +3,17 @@
 
 
 # Funcion para avisar cuando un dato no se encuentra
-def dato_no_encontrado(tipo, identificador):
-    # Muestra el tipo de dato y su identificador
-    print(f"Error: {tipo} '{identificador}' no encontrado.")
+#Dato: dato que se busca (por ejemplo, "Paquete")
+#Clave: la Clave,folio,codigo del dato que se busca
+def dato_no_encontrado(Dato, Clave):
+    # Muestra el Dato de dato y su Clave
+    print(f"Error: {Dato} '{Clave}' no encontrado.")
 
 
 # Funcion para avisar cuando un dato ya existe
-def dato_duplicado(tipo, identificador):
+def dato_duplicado(Dato, Clave):
     # Muestra un mensaje indicando que el dato ya esta registrado
-    print(f"Error: {tipo} '{identificador}' ya existe.")
+    print(f"Error: {Dato} '{Clave}' ya existe.")
 
 
 # Funcion para mostrar un mensaje cuando un dato es incorrecto
