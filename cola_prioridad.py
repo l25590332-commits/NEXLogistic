@@ -1,0 +1,121 @@
+
+# =====================================================
+# PROYECTO: NEXLOGISTICS
+# MODULO: COLA DE PRIORIDAD
+# RESPONSABLE: MONSE
+# ALGORITMO: BUBBLE SORT
+# =====================================================
+
+# Importamos el diccionario de paquetes de Ali
+from paquetes import paquetes, PRIORIDADES
+
+
+# FASE 1. CLASE COLA DE PRIORIDAD
+class ColaPrioridad:
+
+    # Inicializamos la cola
+    def __init__(self):
+        self.elementos = []
+
+    # FASE 2. INSERTAR PAQUETE
+    def encolar(self, id_paquete):
+
+        # Verificamos que el paquete exista
+        if id_paquete not in paquetes:
+            print("Error: el paquete no existe.")
+            return
+
+        # Evitamos agregar dos veces el mismo paquete
+        for elemento in self.elementos:
+            if elemento == id_paquete:
+                print("El paquete ya está en la cola.")
+                return
+
+        # Agregamos el identificador
+        self.elementos.append(id_paquete)
+
+        # Organizamos las prioridades
+        self.ordenar()
+
+        print("Paquete agregado:", id_paquete)
+
+    # FASE 3. ORDENAMIENTO BUBBLE SORT
+    def ordenar(self):
+
+        cantidad = len(self.elementos)
+
+        # Recorremos los elementos de la cola
+        for i in range(cantidad - 1):
+
+            for j in range(cantidad - 1 - i):
+
+                # Obtenemos las prioridades
+                prioridad_1 = paquetes[self.elementos[j]]["prioridad"]
+                prioridad_2 = paquetes[self.elementos[j + 1]]["prioridad"]
+
+                # El número mayor tiene mayor prioridad
+                if prioridad_1 < prioridad_2:
+
+                    # Intercambiamos los paquetes
+                    auxiliar = self.elementos[j]
+                    self.elementos[j] = self.elementos[j + 1]
+                    self.elementos[j + 1] = auxiliar
+
+    # FASE 4. CONSULTAR SIGUIENTE PAQUETE
+    def ver_siguiente(self):
+
+        self.ordenar()
+
+        if len(self.elementos) == 0:
+            print("La cola está vacía.")
+            return None
+
+        id_paquete = self.elementos[0]
+
+        print("Siguiente paquete:", id_paquete)
+        print("Prioridad:",
+              PRIORIDADES[paquetes[id_paquete]["prioridad"]])
+
+        return paquetes[id_paquete]
+
+    # FASE 5. ATENDER PAQUETE
+    def desencolar(self):
+
+        self.ordenar()
+
+        if len(self.elementos) == 0:
+            print("No hay paquetes pendientes.")
+            return None
+
+        # Retiramos el primer elemento
+        id_paquete = self.elementos.pop(0)
+
+        print("Paquete atendido:", id_paquete)
+
+        return paquetes[id_paquete]
+
+    # FASE 6. MOSTRAR TODOS LOS PAQUETES
+    def mostrar_cola(self):
+
+        self.ordenar()
+
+        if len(self.elementos) == 0:
+            print("No hay paquetes en la cola.")
+            return
+
+        print("\n===== COLA DE PRIORIDAD =====")
+
+        for id_paquete in self.elementos:
+
+            p = paquetes[id_paquete]
+
+            print(
+                f"{p['id']} | "
+                f"{p['origen']} -> {p['destino']} | "
+                f"{PRIORIDADES[p['prioridad']]}"
+            )
+
+    # FASE 7. CONSULTAR TAMAÑO
+    def cantidad(self):
+
+        return len(self.elementos)
