@@ -69,6 +69,17 @@ def modificar(id_, campo, valor):
         p[campo] = valor.strip() if isinstance(valor, str) else valor
         print("Actualizado:", texto(p))
 
+def eliminar(id_):
+    id_ = id_.strip().upper()
+    p = paquetes.get(id_)
+    if not p:
+        print("No se encontró ese paquete.")
+    elif input(f"¿Eliminar {texto(p)}? (s/n): ").strip().lower() == "s":
+        del paquetes[id_]
+        print("Paquete eliminado.")
+    else:
+        print("Eliminación cancelada.")
+
 def consultar_ruta_paquete(id_paquete):
     paquete = paquetes.get(id_paquete.strip().upper())
 
