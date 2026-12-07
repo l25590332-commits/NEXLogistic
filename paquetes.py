@@ -4,7 +4,7 @@ PRIORIDADES = {1: "Estándar", 2: "Exprés", 3: "Urgente"}
 ESTADOS = ["Registrado", "En tránsito", "En reparto", "Entregado", "Cancelado"]
 paquetes = {}
 
-def agregar_ubicacion():
+def registrar_ubicacion():
     clave = input("ID de ubicación: ").strip().upper()
     nombre = input("Nombre de ubicación: ").strip()
 
@@ -13,16 +13,16 @@ def agregar_ubicacion():
                 print("La ubicación ya existe.")
         else:
             ubicaciones.insertar(clave, nombre)
-            rutas.agregar_ubicacion(clave)
+            rutas.registrar_ubicacion(clave)
 
-def agregar_ruta():
+def registrar_ruta():
     origen = input("ID de origen: ").strip().upper()
     destino = input("ID de destino: ").strip().upper()
     peso = input("Kilometros recorridos de destino a destino: ")
 
     if ubicaciones.buscar(origen) and ubicaciones.buscar(destino):
         if peso.isdigit() and int(peso) > 0:
-            rutas.agregar_ruta(origen, destino, int(peso))
+            rutas.registrar_ruta(origen, destino, int(peso))
         else:
             print("Invalido")
     else:
