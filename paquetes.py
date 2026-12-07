@@ -1,5 +1,5 @@
 from rutas_y_ubicaciones import ubicaciones, rutas
-from tabla_hash import ubicaciones 
+from tabla_hash import ubicaciones
 from grafo import rutas
 
 PRIORIDADES = {1: "Estándar", 2: "Exprés", 3: "Urgente"}
@@ -12,10 +12,10 @@ def registrar_ubicacion():
 
     if clave and nombre:
         if ubicaciones.buscar(clave):
-                print("La ubicación ya existe.")
+            print("La ubicación ya existe.")
         else:
             ubicaciones.insertar(clave, nombre)
-            rutas.registrar_ubicacion(clave)
+            rutas.agregar_ubicacion(clave)
 
 def registrar_ruta():
     origen = input("ID de origen: ").strip().upper()
@@ -24,7 +24,7 @@ def registrar_ruta():
 
     if ubicaciones.buscar(origen) and ubicaciones.buscar(destino):
         if peso.isdigit() and int(peso) > 0:
-            rutas.registrar_ruta(origen, destino, int(peso))
+            rutas.agregar_ruta(origen, destino, int(peso))
         else:
             print("Invalido")
     else:
@@ -43,8 +43,9 @@ def registrar(id_, origen, destino, prioridad):
         print("Error: la prioridad debe ser 1, 2 o 3.")
     else:
         paquetes[id_] = {"id": id_, "origen": origen.strip(), "destino": destino.strip(),
-                        "prioridad": prioridad, "estado": "Registrado"}
+                         "prioridad": prioridad, "estado": "Registrado"}
         print("Registrado:", texto(paquetes[id_]))
+        return id_
 
 def consultar(id_):
     p = paquetes.get(id_.strip().upper())
@@ -64,8 +65,8 @@ def modificar(id_, campo, valor):
     elif campo not in ("estado", "prioridad", "origen", "destino"):
         print("Campo inválido.")
     elif (campo == "estado" and valor not in ESTADOS) or \
-        (campo == "prioridad" and valor not in PRIORIDADES) or \
-        (campo in ("origen", "destino") and not valor.strip()):
+         (campo == "prioridad" and valor not in PRIORIDADES) or \
+         (campo in ("origen", "destino") and not valor.strip()):
         print("Valor inválido para", campo)
     else:
         p[campo] = valor.strip() if isinstance(valor, str) else valor
