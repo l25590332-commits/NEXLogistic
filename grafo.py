@@ -1,25 +1,51 @@
+from tabla_hash import ubicaciones
+
 class GrafoRutas:
     def __init__(self):
         self.grafo = {}
 
-    def agregar_nodo(self, ubicacion):
-        if ubicacion not in self.grafo:
-            self.grafo[ubicacion] = []
+    def agregar_ubicacion(self):
+        clave = input("ID de ubicación: ").strip().upper()
+        nombre = input("Nombre de ubicación: ").strip()
 
-    def agregar_ruta(self, origen, destino, peso):
-        if origen not in self.grafo or destino not in self.grafo:
-            print("Ubicación no encontrada.")
-            return
-        if origen == destino or peso <= 0:
-            print("Ruta o distancia inválida.")
-            return
-        if destino in self.grafo[origen]:
-            print("La ruta ya existe.")
-            return
+        if clave and nombre:
+            if ubicaciones.buscar(clave) is not None:
+                print("La ubicación ya existe.")
+            else:
+                ubicaciones.insertar(clave, nombre)
+                self.grafo[clave] = []
+        else:
+            print("Datos inválidos.")
 
-        self.grafo[origen].append((destino, peso))
-        self.grafo[destino].append((origen, peso))
-        print("Ruta agregada exitosamente.")
+    def agregar_ruta(self):
+        origen = input("ID de origen: ").strip().upper()
+        destino = input("ID de destino: ").strip().upper()
+
+        if ubicaciones.buscar(origen) is not None and ubicaciones.buscar(destino) is not None:
+            try:
+                peso = float(input("Kilómetros recorridos: "))
+
+                if origen not in self.grafo or destino not in self.grafo:
+                    print("Ubicación no encontrada.")
+                    return
+
+                if origen == destino or peso <= 0:
+                    print("Ruta o distancia inválida.")
+                    return
+
+                for vecino, km in self.grafo[origen]:
+                    if vecino == destino:
+                        print("La ruta ya existe.")
+                        return
+
+                self.grafo[origen].append((destino, peso))
+                self.grafo[destino].append((origen, peso))
+                print("Ruta agregada exitosamente.")
+
+            except ValueError:
+                print("Distancia inválida.")
+        else:
+            print("Una o ambas ubicaciones no existen.")
 
     def consultar_rutas(self, ubicacion):
         if ubicacion not in self.grafo:
