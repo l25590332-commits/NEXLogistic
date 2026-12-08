@@ -1,4 +1,3 @@
-
 # =====================================================
 # PROYECTO: NEXLOGISTICS
 # MODULO: COLA DE PRIORIDAD
@@ -6,8 +5,11 @@
 # ALGORITMO: BUBBLE SORT
 # =====================================================
 
-# Importamos el diccionario de paquetes de Ali
+# Importamos el diccionario de paquetes y prioridades
 from paquetes import paquetes, PRIORIDADES
+
+# Importamos la librería de excepciones
+import manejo_de_excepciones 
 
 
 # FASE 1. CLASE COLA DE PRIORIDAD
@@ -22,13 +24,13 @@ class ColaPrioridad:
 
         # Verificamos que el paquete exista
         if id_paquete not in paquetes:
-            print("Error: el paquete no existe.")
+            manejo_de_excepciones.dato_no_encontrado("Paquete", id_paquete)
             return
 
         # Evitamos agregar dos veces el mismo paquete
         for elemento in self.elementos:
             if elemento == id_paquete:
-                print("El paquete ya está en la cola.")
+                manejo_de_excepciones.dato_duplicado("Paquete en la cola", id_paquete)
                 return
 
         # Agregamos el identificador
@@ -67,7 +69,7 @@ class ColaPrioridad:
         self.ordenar()
 
         if len(self.elementos) == 0:
-            print("La cola está vacía.")
+            manejo_de_excepciones.dato_invalido("La cola está vacía.")
             return None
 
         id_paquete = self.elementos[0]
@@ -84,7 +86,7 @@ class ColaPrioridad:
         self.ordenar()
 
         if len(self.elementos) == 0:
-            print("No hay paquetes pendientes.")
+            manejo_de_excepciones.dato_invalido("No hay paquetes pendientes.")
             return None
 
         # Retiramos el primer elemento
@@ -100,7 +102,7 @@ class ColaPrioridad:
         self.ordenar()
 
         if len(self.elementos) == 0:
-            print("No hay paquetes en la cola.")
+            manejo_de_excepciones.dato_invalido("No hay paquetes en la cola.")
             return
 
         print("\n===== COLA DE PRIORIDAD =====")
