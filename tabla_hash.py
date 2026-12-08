@@ -75,4 +75,3 @@ class TablaHashUbicaciones:  #Notación: 0(1) Crea el dicionario vacio sin impor
 
 #Se crea el objeto.
 ubicaciones = TablaHashUbicaciones()
-
