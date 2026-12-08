@@ -17,6 +17,21 @@ class GrafoRutas:
         else:
             print("Datos inválidos.")
 
+    def eliminar_ubicacion(self, ubicacion):
+        if ubicacion not in self.grafo:
+            print("Ubicación no registrada.")
+            return
+
+        for vecino, peso in self.grafo[ubicacion]:
+            self.grafo[vecino] = [
+                (destino, distancia)
+                for destino, distancia in self.grafo[vecino]
+                if destino != ubicacion
+            ]
+
+        del self.grafo[ubicacion]
+        print("Ubicación eliminada.")
+
     def agregar_ruta(self):
         origen = input("ID de origen: ").strip().upper()
         destino = input("ID de destino: ").strip().upper()
@@ -63,6 +78,28 @@ class GrafoRutas:
     def mostrar_rutas(self):
         for origen, conexiones in self.grafo.items():
             print(origen, ":", conexiones)
+
+    def eliminar_rutas(self):
+        origen = input("ID de origen: ").strip().upper()
+        destino = input("ID de destino: ").strip().upper()
+
+        if origen not in self.grafo or destino not in self.grafo:
+            print("Ubicación no encontrada.")
+            return
+
+        self.grafo[origen] = [
+            (vecino, peso)
+            for vecino, peso in self.grafo[origen]
+            if vecino != destino
+        ]
+
+        self.grafo[destino] = [
+            (vecino, peso)
+            for vecino, peso in self.grafo[destino]
+            if vecino != origen
+        ]
+
+        print("Ruta eliminada.")
 
     def ruta_mas_corta(self, origen, destino):
         if origen not in self.grafo or destino not in self.grafo:
