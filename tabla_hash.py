@@ -1,37 +1,48 @@
-
+import Archivos #Importa libreria para manejo de archivos.
 #Creación de la clase Tabla Hash para guardar y gestionar las rutas y ubicaciones del grafo.
 
-class TablaHashUbicaciones:
+class TablaHashUbicaciones:  #Notación: 0(1) Crea el dicionario vacio sin importar los datos que se pongan despues.
     def __init__(self):
         #Creación del diccionario dentro de la clase para guardar.
-        #Notación: 0(1) Crea el dicionario vacio sin importar los datos que se pongan despues.
         self.tabla = {}
+        self.cargar_datos()  # Carga lo guardado en ejecuciones anteriores
 
 #Método para insertar las ubicaciones y realizar las comparaciones.
-#Notación: o(1) (el el peor caso o(n)) Toma el hash y accede directaamente a la posicion.
+#Notación: o(1) (el el peor caso o(n)) 
+    def cargar_datos(self):
+            try:
+                with open("ubicaciones.txt", "r") as archivo:
+                    for linea in archivo:
+                        if " : " in linea:
+                            clave, ubicacion = linea.strip().split(" : ", 1)
+                            self.tabla[clave] = ubicacion
+            except IOError:
+                pass  
     def insertar(self, clave, ubicacion):
         try:
-            #Revisa que ningún dato venga vacío.
+            # Revisa que ningún dato venga vacío.
             if not clave or not ubicacion:
                 raise ValueError("La clave y la ubicación no pueden estar vacías.")
 
-            #Revisa si la clave ingresada aún no está registrada en la tabla.
+            # Revisa si la clave ya está registrada.
             if clave in self.tabla:
-                #Mensaje en caso de que ya exista la ubicación.
                 print("La ubicación ya existe")
             else:
-                #En caso de que no exista la clave realiza el registro dentro de la tabla.
-                #Se usa str() para asegurar que la ubicación se guarde siempre como texto.
+                # Registrar la ubicación en la tabla hash.
                 self.tabla[clave] = str(ubicacion)
                 print("Ubicación agregada exitosamente.")
 
-        #Captura errores si algún dato viene vacío o si la clave no es válida (ej. una lista).
+                # Preparamos el dato dentro de una lista 
+                dato_a_guardar = ["\n" + str(clave) + " : " + str(ubicacion)]
+
+                # Llamamos la función de la plantilla.
+                Archivos.agregar_with("ubicaciones.txt", dato_a_guardar)
+
         except Exception as e:
             print(f"Error al insertar: {e}")
 
 #Método para buscar la ubicación por medio de la clave.
-#Notación: o(1) (el el peor caso o(n)) 
-    def buscar(self, clave):
+    def buscar(self, clave): #Notación: o(1) (el el peor caso o(n)) 
     #Realiza la busqueda y en caso de que si este dentro de la tabla la retorna.
         return self.tabla.get(clave)
     
@@ -61,5 +72,7 @@ class TablaHashUbicaciones:
         except ValueError as e:
             print(f"[Aviso]: {e}")
 
+
 #Se crea el objeto.
 ubicaciones = TablaHashUbicaciones()
+
