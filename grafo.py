@@ -1,4 +1,8 @@
 from tabla_hash import ubicaciones
+from manejo_archivos import crear_archivo, leer_archivo, agregar_linea
+
+archivo_de_datos = "datos_rutas.txt"
+archivo_del_historial = "historial_rutas.txt"
 
 class GrafoRutas:
     def __init__(self):
@@ -155,4 +159,44 @@ class GrafoRutas:
 
         return ruta, distancias[destino]
 
-rutas = GrafoRutas()
+    def guardar_datos(self):
+        lineas = []
+        for clave in self.grafo:
+            lineas.append("Ubicación " + clave + " —— " + str(ubicaciones.buscar(clave)))
+
+        for origen in self.grafo:
+            for destino, peso in self.grafo[origen]:
+                if origen < destino:
+                    lineas.append("Ruta " + origen + " —> " + destino + "|" + str(peso)"km")
+
+        if crear_archivo(archivo_de_datos, lineas):
+            print("Datos guardados.")
+
+    def cargar_datos(self):
+        lineas = leer_archivo(archivo_de_datos)
+
+        if lineas is None:
+            return
+
+        for linea in lineas:
+            partes = linea.split("|")
+
+            if partes[0] == "U" and len(partes) == 3:
+                ubicaciones.tabla[partes[1]] = partes[2]
+                self.grafo[partes[1]] = []
+
+            elif partes[0] == "R" and len(partes) == 4:
+                origen = partes[1]
+                destino = partes[2]
+                peso = float(partes[3])
+
+                if origen in self.grafo and destino in self.grafo:
+                    self.grafo[origen].append((destino, peso))
+                    self.grafo[destino].append((origen, peso))
+
+        print("Datos cargados.")
+
+    def guardar_historial(self, ruta, distancia):
+        agregar_linea(archivo_del_historial, " -> ".join(ruta) + " | " + str(distancia) + " km")
+
+rutas = GrafoRutas()    
