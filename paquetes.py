@@ -1,34 +1,10 @@
-from rutas_y_ubicaciones import ubicaciones, rutas
-from tabla_hash import ubicaciones
-from grafo import rutas
+
 
 PRIORIDADES = {1: "Estándar", 2: "Exprés", 3: "Urgente"}
 ESTADOS = ["Registrado", "En tránsito", "En reparto", "Entregado", "Cancelado"]
 paquetes = {}
 
-def registrar_ubicacion():
-    clave = input("ID de ubicación: ").strip().upper()
-    nombre = input("Nombre de ubicación: ").strip()
 
-    if clave and nombre:
-        if ubicaciones.buscar(clave):
-            print("La ubicación ya existe.")
-        else:
-            ubicaciones.insertar(clave, nombre)
-            rutas.agregar_ubicacion(clave)
-
-def registrar_ruta():
-    origen = input("ID de origen: ").strip().upper()
-    destino = input("ID de destino: ").strip().upper()
-    peso = input("Kilometros recorridos de destino a destino: ")
-
-    if ubicaciones.buscar(origen) and ubicaciones.buscar(destino):
-        if peso.isdigit() and int(peso) > 0:
-            rutas.agregar_ruta(origen, destino, int(peso))
-        else:
-            print("Invalido")
-    else:
-        print("No existe")
 
 def texto(p):
     return f"[{p['id']}] {p['origen']} -> {p['destino']} | {PRIORIDADES[p['prioridad']]} | {p['estado']}"
