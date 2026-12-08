@@ -3,24 +3,27 @@
 # MODULO: COLA DE PRIORIDAD
 # RESPONSABLE: MONSE
 # ALGORITMO: BUBBLE SORT
+# NOTACIÓN: BIG-O
 # =====================================================
 
 # Importamos el diccionario de paquetes y prioridades
 from paquetes import paquetes, PRIORIDADES
 
 # Importamos la librería de excepciones
-import manejo_de_excepciones 
-
+import manejo_de_excepciones
 
 # FASE 1. CLASE COLA DE PRIORIDAD
 class ColaPrioridad:
+    """Administra paquetes por prioridad. Notación: O(n²)."""
 
     # Inicializamos la cola
     def __init__(self):
+        """Inicializa la cola. Notación: O(1)."""
         self.elementos = []
 
     # FASE 2. INSERTAR PAQUETE
     def encolar(self, id_paquete):
+        """Agrega un paquete. Notación: O(n²)."""
 
         # Verificamos que el paquete exista
         if id_paquete not in paquetes:
@@ -43,6 +46,7 @@ class ColaPrioridad:
 
     # FASE 3. ORDENAMIENTO BUBBLE SORT
     def ordenar(self):
+        """Ordena por prioridad. Notación: O(n²)."""
 
         cantidad = len(self.elementos)
 
@@ -65,6 +69,7 @@ class ColaPrioridad:
 
     # FASE 4. CONSULTAR SIGUIENTE PAQUETE
     def ver_siguiente(self):
+        """Consulta el siguiente paquete. Notación: O(n²)."""
 
         self.ordenar()
 
@@ -82,6 +87,7 @@ class ColaPrioridad:
 
     # FASE 5. ATENDER PAQUETE
     def desencolar(self):
+        """Retira el siguiente paquete. Notación: O(n²)."""
 
         self.ordenar()
 
@@ -98,6 +104,7 @@ class ColaPrioridad:
 
     # FASE 6. MOSTRAR TODOS LOS PAQUETES
     def mostrar_cola(self):
+        """Muestra los paquetes. Notación: O(n²)."""
 
         self.ordenar()
 
@@ -108,16 +115,19 @@ class ColaPrioridad:
         print("\n===== COLA DE PRIORIDAD =====")
 
         for id_paquete in self.elementos:
-
             p = paquetes[id_paquete]
 
             print(
-                f"{p['id']} | "
-                f"{p['origen']} -> {p['destino']} | "
-                f"{PRIORIDADES[p['prioridad']]}"
+                p["id"], "|",
+                p["origen"], "->",
+                p["destino"], "|",
+                PRIORIDADES[p["prioridad"]]
             )
 
+        
     # FASE 7. CONSULTAR TAMAÑO
     def cantidad(self):
+        """Devuelve la cantidad de paquetes. Notación: O(1)."""
 
         return len(self.elementos)
+    
