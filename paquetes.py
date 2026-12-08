@@ -1,9 +1,26 @@
+from archivos import escribir, agregar, leer
 
+ARCHIVO = "paquetes.txt"
+CAMPOS = ("id", "origen", "destino", "prioridad", "estado")
 
 PRIORIDADES = {1: "Estándar", 2: "Exprés", 3: "Urgente"}
 ESTADOS = ["Registrado", "En tránsito", "En reparto", "Entregado", "Cancelado"]
 paquetes = {}
 
+
+def linea_paquete(p):
+    return "|".join(str(p[c]).replace("|", "/") for c in CAMPOS) + "\n"
+
+def guardar_paquetes():
+    escribir(ARCHIVO, [linea_paquete(p) for p in paquetes.values()])
+
+def cargar_paquetes():
+    for linea in leer(ARCHIVO):
+        partes = linea.strip().split("|")
+        if len(partes) == 5 and partes[3] in ("1", "2", "3"):
+            p = dict(zip(CAMPOS, partes))
+            p["prioridad"] = int(p["prioridad"])
+            paquetes[p["id"]] = p
 
 
 def texto(p):
@@ -20,6 +37,7 @@ def registrar(id_, origen, destino, prioridad):
     else:
         paquetes[id_] = {"id": id_, "origen": origen.strip(), "destino": destino.strip(),
                          "prioridad": prioridad, "estado": "Registrado"}
+        agregar(ARCHIVO, linea_paquete(paquetes[id_]))
         print("Registrado:", texto(paquetes[id_]))
         return id_
 
@@ -46,6 +64,7 @@ def modificar(id_, campo, valor):
         print("Valor inválido para", campo)
     else:
         p[campo] = valor.strip() if isinstance(valor, str) else valor
+        guardar_paquetes()
         print("Actualizado:", texto(p))
 
 def eliminar(id_):
@@ -55,6 +74,7 @@ def eliminar(id_):
         print("No se encontró ese paquete.")
     elif input(f"¿Eliminar {texto(p)}? (s/n): ").strip().lower() == "s":
         del paquetes[id_]
+        guardar_paquetes()
         print("Paquete eliminado.")
     else:
         print("Eliminación cancelada.")
@@ -75,3 +95,7 @@ def consultar_ruta_paquete(id_paquete):
 
     print("\nPaquete:", id_paquete.upper())
     rutas.ruta_mas_corta(origen, destino)
+
+
+cargar_paquetes()
+
