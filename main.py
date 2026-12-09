@@ -1,6 +1,7 @@
 from paquetes import registrar, consultar, listar, modificar, eliminar, consultar_ruta_paquete
-from rutas_y_ubicaciones import ubicaciones, rutas
-from manejo_de_excepciones import solicitar_opcion 
+from grafo import ubicaciones, rutas
+from manejo_de_excepciones import solicitar_opcion
+
 
 def menu_paquetes():
     while True:
