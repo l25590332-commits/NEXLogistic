@@ -1,5 +1,6 @@
 from tabla_hash import ubicaciones
 from Archivos import crear_archivo, leer_archivo, agregar_linea
+from manejo_de_excepciones import dato_no_encontrado, dato_duplicado, solicitar_decimal
 
 archivo_datos = "datos_rutas.txt"
 
@@ -43,12 +44,12 @@ class GrafoRutas:
 
         if clave and nombre:
             if ubicaciones.buscar(clave) is not None:
-                print ("La ubicación ya existe.")
+                dato_duplicado("Ubicación", clave)
             else:
                 ubicaciones.insertar(clave, nombre)
                 self.grafo[clave] = []
         else:
-            print ("Datos inválidos.")
+            print("Datos inválidos.")
 
     def eliminar_ubicacion(self, ubicacion):
         if ubicacion not in self.grafo:
@@ -69,32 +70,34 @@ class GrafoRutas:
         origen = input("ID de origen: ").strip().upper()
         destino = input("ID de destino: ").strip().upper()
 
-        if ubicaciones.buscar(origen) is not None and ubicaciones.buscar(destino) is not None:
-            try:
-                peso = float(input("Distancia en kilómetros: "))
+        if ubicaciones.buscar(origen) is None:
+            dato_no_encontrado("Ubicación", origen)
+            return
 
-                if origen not in self.grafo or destino not in self.grafo:
-                    print("Ubicación no encontrada.")
-                    return
+        if ubicaciones.buscar(destino) is None:
+            dato_no_encontrado("Ubicación", destino)
+            return
 
-                if origen == destino or peso <= 0:
-                    print("Ruta o distancia inválida.")
-                    return
+        if origen not in self.grafo or destino not in self.grafo:
+            dato_no_encontrado("Ubicación", origen)
+            return
 
-                for vecino, km in self.grafo[origen]:
-                    if vecino == destino:
-                        print("La ruta ya existe.")
-                        return
+        if origen == destino:
+            print("Ruta inválida.")
+            return
 
-                self.grafo[origen].append((destino, peso))
-                self.grafo[destino].append((origen, peso))
-                self.guardar_rutas()
-                print("Ruta agregada exitosamente.")
+        peso = solicitar_decimal("Distancia en kilómetros: ")
 
-            except ValueError:
-                print("Distancia inválida.")
-        else:
-            print("Una o ambas ubicaciones no existen.")
+        for vecino, km in self.grafo[origen]:
+            if vecino == destino:
+                dato_duplicado("Ruta", origen + " - " + destino)
+                return
+
+        self.grafo[origen].append((destino, peso))
+        self.grafo[destino].append((origen, peso))
+        self.guardar_rutas()
+
+        print("Ruta agregada exitosamente.")
 
     def consultar_rutas(self, ubicacion):
         if ubicacion not in self.grafo:
