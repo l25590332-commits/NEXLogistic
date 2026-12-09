@@ -1,12 +1,41 @@
 from tabla_hash import ubicaciones
-from manejo_archivos import crear_archivo, leer_archivo, agregar_linea
+from Archivos import crear_archivo, leer_archivo, agregar_linea
 
-archivo_de_datos = "datos_rutas.txt"
-archivo_del_historial = "historial_rutas.txt"
+archivo_datos = "datos_rutas.txt"
 
 class GrafoRutas:
     def __init__(self):
         self.grafo = {}
+        self.cargar_rutas()
+
+    def guardar_rutas(self):
+        crear_archivo(archivo_datos)
+
+        for origen, conexiones in self.grafo.items():
+            for destino, peso in conexiones:
+                if origen < destino:
+                    agregar_linea(archivo_datos, origen + " —> " + destino + " —— " + str(peso) + "km")
+
+    def cargar_rutas(self):
+        try:
+            with open(archivo_datos, 'r') as archivo:
+                for linea in archivo:
+                    origen, destino, peso = linea.strip().split(" —— ")
+                    peso = float(peso)
+
+                    if ubicaciones.buscar(origen) is not None and ubicaciones.buscar(destino) is not None:
+
+                        if origen not in self.grafo:
+                            self.grafo[origen] = []
+
+                        if destino not in self.grafo:
+                            self.grafo[destino] = []
+
+                        self.grafo[origen].append((destino, peso))
+                        self.grafo[destino].append((origen, peso))
+
+        except FileNotFoundError:
+            pass
 
     def agregar_ubicacion(self):
         clave = input("ID de ubicación: ").strip().upper()
@@ -14,27 +43,27 @@ class GrafoRutas:
 
         if clave and nombre:
             if ubicaciones.buscar(clave) is not None:
-                print("La ubicación ya existe.")
+                print ("La ubicación ya existe.")
             else:
                 ubicaciones.insertar(clave, nombre)
                 self.grafo[clave] = []
         else:
-            print("Datos inválidos.")
+            print ("Datos inválidos.")
 
     def eliminar_ubicacion(self, ubicacion):
         if ubicacion not in self.grafo:
-            print("Ubicación no registrada.")
+            print ("Ubicación no registrada.")
             return
 
-        for vecino, peso in self.grafo[ubicacion]:
-            self.grafo[vecino] = [
-                (destino, distancia)
-                for destino, distancia in self.grafo[vecino]
-                if destino != ubicacion
-            ]
+        for vecino in self.grafo[ubicacion]:
+            destino = vecino[0]
 
-        del self.grafo[ubicacion]
-        print("Ubicación eliminada.")
+            for ruta in self.grafo[destino][:]:
+                if ruta[0] == ubicacion:
+                    self.grafo[destino].remove(ruta)
+
+        self.grafo.pop(ubicacion)
+        print ("Ubicación eliminada.")
 
     def agregar_ruta(self):
         origen = input("ID de origen: ").strip().upper()
@@ -42,7 +71,7 @@ class GrafoRutas:
 
         if ubicaciones.buscar(origen) is not None and ubicaciones.buscar(destino) is not None:
             try:
-                peso = float(input("Kilómetros recorridos: "))
+                peso = float(input("Distancia en kilómetros: "))
 
                 if origen not in self.grafo or destino not in self.grafo:
                     print("Ubicación no encontrada.")
@@ -59,6 +88,7 @@ class GrafoRutas:
 
                 self.grafo[origen].append((destino, peso))
                 self.grafo[destino].append((origen, peso))
+                self.guardar_rutas()
                 print("Ruta agregada exitosamente.")
 
             except ValueError:
@@ -77,7 +107,7 @@ class GrafoRutas:
             return
 
         for destino, peso in self.grafo[ubicacion]:
-            print(destino, "-", peso, "km")
+            print(destino, "—", peso, "km")
 
     def mostrar_rutas(self):
         for origen, conexiones in self.grafo.items():
@@ -91,19 +121,16 @@ class GrafoRutas:
             print("Ubicación no encontrada.")
             return
 
-        self.grafo[origen] = [
-            (vecino, peso)
-            for vecino, peso in self.grafo[origen]
-            if vecino != destino
-        ]
+        for ruta in self.grafo[origen][:]:
+            if ruta[0] == destino:
+                self.grafo[origen].remove(ruta)
 
-        self.grafo[destino] = [
-            (vecino, peso)
-            for vecino, peso in self.grafo[destino]
-            if vecino != origen
-        ]
+        for ruta in self.grafo[destino][:]:
+            if ruta[0] == origen:
+                self.grafo[destino].remove(ruta)
 
         print("Ruta eliminada.")
+        self.guardar_rutas()
 
     def ruta_mas_corta(self, origen, destino):
         if origen not in self.grafo or destino not in self.grafo:
@@ -158,45 +185,5 @@ class GrafoRutas:
         print("Distancia total:", distancias[destino], "km")
 
         return ruta, distancias[destino]
-
-    def guardar_datos(self):
-        lineas = []
-        for clave in self.grafo:
-            lineas.append("Ubicación " + clave + " —— " + str(ubicaciones.buscar(clave)))
-
-        for origen in self.grafo:
-            for destino, peso in self.grafo[origen]:
-                if origen < destino:
-                    lineas.append("Ruta " + origen + " —> " + destino + "|" + str(peso)"km")
-
-        if crear_archivo(archivo_de_datos, lineas):
-            print("Datos guardados.")
-
-    def cargar_datos(self):
-        lineas = leer_archivo(archivo_de_datos)
-
-        if lineas is None:
-            return
-
-        for linea in lineas:
-            partes = linea.split("|")
-
-            if partes[0] == "U" and len(partes) == 3:
-                ubicaciones.tabla[partes[1]] = partes[2]
-                self.grafo[partes[1]] = []
-
-            elif partes[0] == "R" and len(partes) == 4:
-                origen = partes[1]
-                destino = partes[2]
-                peso = float(partes[3])
-
-                if origen in self.grafo and destino in self.grafo:
-                    self.grafo[origen].append((destino, peso))
-                    self.grafo[destino].append((origen, peso))
-
-        print("Datos cargados.")
-
-    def guardar_historial(self, ruta, distancia):
-        agregar_linea(archivo_del_historial, " -> ".join(ruta) + " | " + str(distancia) + " km")
 
 rutas = GrafoRutas()    
