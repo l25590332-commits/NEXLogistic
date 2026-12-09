@@ -5,6 +5,9 @@ from manejo_de_excepciones import dato_no_encontrado, dato_duplicado, solicitar_
 archivo_datos = "datos_rutas.txt"
 
 class GrafoRutas:
+    """
+    gestiona las ubicaciones y sus conexiones mediante un grafo.
+    """
     def __init__(self):
         self.grafo = {}
         self.cargar_rutas()
@@ -39,6 +42,10 @@ class GrafoRutas:
             pass
 
     def agregar_ubicacion(self):
+        """
+        registra una nueva ubicación en el grafo.
+        — complejidad temporal promedio: O(1).
+        """
         clave = input("ID de ubicación: ").strip().upper()
         nombre = input("Nombre de ubicación: ").strip()
 
@@ -52,6 +59,10 @@ class GrafoRutas:
             print("Datos inválidos.")
 
     def eliminar_ubicacion(self, ubicacion):
+        """
+        elimina una ubicación del grafo y todas las conexiones que tenía.
+        — complejidad temporal: O(V²) en el peor caso.
+        """
         if ubicacion not in self.grafo:
             print ("Ubicación no registrada.")
             return
@@ -67,6 +78,10 @@ class GrafoRutas:
         print ("Ubicación eliminada.")
 
     def agregar_ruta(self):
+        """
+        agrega una conexión entre dos ubicaciones.
+        — complejidad temporal: O(V) en el peor caso.
+        """
         origen = input("ID de origen: ").strip().upper()
         destino = input("ID de destino: ").strip().upper()
 
@@ -100,6 +115,10 @@ class GrafoRutas:
         print("Ruta agregada exitosamente.")
 
     def consultar_rutas(self, ubicacion):
+        """
+        consulta y muestra las conexiones de una ubicación.
+        — complejidad temporal: O(V) en el peor caso.
+        """
         if ubicacion not in self.grafo:
             print("Ubicación no encontrada.")
             return
@@ -113,10 +132,18 @@ class GrafoRutas:
             print(destino, "—", peso, "km")
 
     def mostrar_rutas(self):
+        """
+        muestra todas las ubicaciones y sus conexiones.
+        complejidad temporal: O(V + E).
+        """
         for origen, conexiones in self.grafo.items():
             print(origen, ":", conexiones)
 
     def eliminar_rutas(self):
+        """
+        elimina una ruta: la conexión entre dos ubicaciones.
+        — complejidad temporal: O(V) en el peor caso.
+        """
         origen = input("ID de origen: ").strip().upper()
         destino = input("ID de destino: ").strip().upper()
 
@@ -136,39 +163,52 @@ class GrafoRutas:
         self.guardar_rutas()
 
     def ruta_mas_corta(self, origen, destino):
+        """
+        encuentra la ruta de menor distancia entre dos ubicaciones mediante el algoritmo de Dijkstra.
+        — complejidad temporal: O(V² + E).
+        """
+        # verificamos que exista la ubicación
         if origen not in self.grafo or destino not in self.grafo:
             print ("Ubicación no encontrada.")
             return None
-        
-        distancias = {}
-        anteriores = {}
-        visitados = []
 
+        distancias = {}    # distancia minima desde el origen
+        anteriores = {}    # ubicación anterior en la ruta mas corta
+        visitados = []     # ubicaciones ya visitadas
+
+        # inicia todas nuestras distancias con infinito
         for ubicacion in self.grafo:
             distancias[ubicacion] = float("inf")
         distancias[origen] = 0
 
+        # lo repite mientras haya ubicaciones que visitar
         while len(visitados) < len(self.grafo):
-            menor = float("inf")
-            actual = None
+            menor = float("inf")    # distancia
+            actual = None           # ubicación
+            # buscamos la ubicacion no visitada con la menor distancia
             for ubicacion in self.grafo:
                 if ubicacion not in visitados:
                     if distancias[ubicacion] < menor:
                         menor = distancias[ubicacion]
                         actual = ubicacion
 
+            # terminamos el recorrido si no hay otra ubicacion
             if actual is None:
                 break
+            # marcamos la ubicacion como visitada
             visitados.append(actual)
+            # termina la busqueda cuando llega al destino
             if actual == destino:
                 break
 
+            # recorremos las conexiones de la ubi actual
             for vecino, peso in self.grafo[actual]:
                 n_distancia = distancias[actual] + peso
                 if n_distancia < distancias[vecino]:
                     distancias[vecino] = n_distancia
                     anteriores[vecino] = actual
 
+        # comprobamos que el destino no tiene mas rutas disponibles
         if distancias[destino] == float("inf"):
             print ("No existe una ruta disponible.")
             return None
@@ -176,6 +216,7 @@ class GrafoRutas:
         ruta = []
         actual = destino
 
+        # retrocedemos por las ubicaciones anteriores hasta llegar al origen
         while actual != origen:
             ruta.append(actual)
             actual = anteriores[actual]
