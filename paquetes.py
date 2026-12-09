@@ -1,192 +1,272 @@
-from Archivos import agregar_with
-from manejo_de_excepciones import dato_no_encontrado, dato_duplicado, dato_invalido
-from grafo import ubicaciones, rutas
+# ============================================================
+# GESTIÓN DE PAQUETES
+# ============================================================
+# Cada paquete es una lista de 5 posiciones:
+#   [ID, origen, destino, prioridad, estado]      (ver constantes C_*)
+# Se guardan en una TablaHash propia (ID -> paquete) y se lleva una lista
+# "orden" con los IDs en el orden en que se registraron.
+#
+# Notación Big-O (n = paquetes registrados):
+#   buscar / insertar por ID -> O(1) promedio (tabla hash propia).
+#   Cada paquete tiene 5 campos fijos, así que tratarlo cuesta O(1).
 
-# NOTACIÓN BIG O USADA EN LOS COMENTARIOS
-#   n = cantidad de paquetes registrados.
-#   El diccionario "paquetes" es una tabla hash: buscar, insertar y borrar
-#   por llave (el ID) cuesta O(1) en promedio.
-#   Los datos de un paquete son 5 campos fijos, así que tratarlos cuesta O(1).
+from Archivos import agregar_linea, escribir_lineas, leer_lineas
+from manejo_de_excepciones import dato_no_encontrado, dato_duplicado, dato_invalido
+from tabla_hash import TablaHash, ubicaciones
+from grafo import rutas
 
 ARCHIVO = "paquetes.txt"
-CAMPOS = ("id", "origen", "destino", "prioridad", "estado")
 
-PRIORIDADES = {1: "Estándar", 2: "Exprés", 3: "Urgente"}
+# posiciones dentro de la lista de un paquete
+C_ID = 0
+C_ORIGEN = 1
+C_DESTINO = 2
+C_PRIORIDAD = 3
+C_ESTADO = 4
+
+# el índice es el nivel de prioridad (la posición 0 no se usa)
+PRIORIDADES = ["", "Estándar", "Exprés", "Urgente"]
 ESTADOS = ["Registrado", "En tránsito", "En reparto", "Entregado", "Cancelado"]
-paquetes = {}
+
+paquetes = TablaHash()
+orden = []
 
 
-# Qué hace: convierte un paquete en una línea de texto para el archivo
-#           (ID|origen|destino|prioridad|estado).
-# Complejidad: O(1) -> siempre une los mismos 5 campos, sin importar n.
+# ---------- utilidades ----------
+
+def _prioridad_valida(valor):
+    """Entero 1, 2 o 3 (rechaza texto, decimales y True/False)."""
+    return isinstance(valor, int) and not isinstance(valor, bool) and 1 <= valor <= 3
+
+
+def _limpiar(texto):
+    """Quita espacios sobrantes y cambia '|' por '/' (el '|' separa campos
+    en el archivo; así lo que se ve en memoria es igual a lo que se guarda)."""
+    return texto.strip().replace("|", "/")
+
+
+# Qué hace: convierte un paquete en una línea del archivo.
+# Complejidad: O(1) -> siempre 5 campos.
 def linea_paquete(p):
-    return "|".join(str(p[c]).replace("|", "/") for c in CAMPOS) + "\n"
+    partes = []
+    for campo in p:
+        partes.append(str(campo))
+    return "|".join(partes)
 
-# Qué hace: agrega UNA línea al final del archivo (modo 'a', con agregar_with de
-#           la librería Archivos). Devuelve True si se guardó y False si falló.
-# Complejidad: O(1) -> escribe una sola línea, no recorre los demás paquetes.
+
+# Qué hace: agrega UNA línea al final del archivo. True si se guardó.
+# Complejidad: O(1)
 def agregar_paquete_archivo(p):
     try:
-        agregar_with(ARCHIVO, [linea_paquete(p)])
+        agregar_linea(ARCHIVO, linea_paquete(p))
         return True
     except IOError:
         dato_invalido("no se pudo guardar en el archivo.")
         return False
 
-# Qué hace: reescribe el archivo completo (modo 'w') con todos los paquetes
-#           que hay en memoria.
-# Complejidad: O(n) -> escribe una línea por cada paquete.
+
+# Qué hace: reescribe el archivo completo con los paquetes en memoria.
+# Complejidad: O(n)
 def guardar_paquetes():
+    lineas = []
+    for id_ in orden:
+        lineas.append(linea_paquete(paquetes.buscar(id_)))
     try:
-        with open(ARCHIVO, 'w') as archivo:
-            archivo.writelines(linea_paquete(p) for p in paquetes.values())
+        escribir_lineas(ARCHIVO, lineas)
+        return True
     except IOError:
         dato_invalido("no se pudo guardar en el archivo; los cambios solo están en memoria.")
+        return False
 
-# Qué hace: lee el archivo al iniciar el programa y reconstruye el diccionario
-#           "paquetes". Salta las líneas incompletas o con prioridad inválida.
-# Complejidad: O(n) -> lee n líneas y cada inserción al diccionario es O(1).
+
+# Qué hace: lee el archivo al iniciar y reconstruye la tabla. Omite líneas
+#           incompletas, con prioridad/estado inválidos o con ID repetido.
+# Complejidad: O(n)
 def cargar_paquetes():
-    try:
-        with open(ARCHIVO, 'r') as archivo:
-            while True:
-                linea = archivo.readline()
-                if not linea:
-                    break
-                partes = linea.strip().split("|")
-                if len(partes) == 5 and partes[3] in ("1", "2", "3"):
-                    p = dict(zip(CAMPOS, partes))
-                    p["prioridad"] = int(p["prioridad"])
-                    paquetes[p["id"]] = p
-    except FileNotFoundError:
-        pass  # primera vez: todavía no hay archivo de paquetes
-    except (IOError, UnicodeDecodeError):
-        dato_invalido("el archivo de paquetes está dañado o no se pudo leer.")
+    omitidas = 0
+    for linea in leer_lineas(ARCHIVO):
+        partes = linea.split("|")
+        if (len(partes) != 5 or partes[0].strip() == ""
+                or partes[3] not in ["1", "2", "3"]
+                or partes[4] not in ESTADOS
+                or paquetes.existe(partes[0])):
+            omitidas = omitidas + 1
+            continue
+        p = [partes[0], partes[1], partes[2], int(partes[3]), partes[4]]
+        paquetes.insertar(p[C_ID], p)
+        orden.append(p[C_ID])
+    if omitidas > 0:
+        dato_invalido(f"se omitieron {omitidas} línea(s) dañadas de {ARCHIVO}.")
 
 
-# Qué hace: devuelve un paquete como texto legible para mostrarlo en pantalla.
-# Complejidad: O(1) -> arma un texto con los datos de un solo paquete.
+# Qué hace: devuelve un paquete como texto legible.
+# Complejidad: O(1)
 def texto(p):
-    return f"[{p['id']}] {p['origen']} -> {p['destino']} | {PRIORIDADES[p['prioridad']]} | {p['estado']}"
+    return f"[{p[C_ID]}] {p[C_ORIGEN]} -> {p[C_DESTINO]} | {PRIORIDADES[p[C_PRIORIDAD]]} | {p[C_ESTADO]}"
 
-# Qué hace: valida los datos, crea el paquete (estado "Registrado"), lo guarda
-#           en el diccionario y agrega su línea al archivo.
-# Complejidad: O(1) -> revisar si el ID existe (id_ in paquetes), insertar en el
-#              diccionario y agregar una línea al archivo son O(1) cada uno.
+
+# ---------- operaciones ----------
+
+# Qué hace: valida, crea el paquete (estado "Registrado"), lo guarda en el
+#           archivo y luego en la tabla. Devuelve el ID o None si falló.
+# Complejidad: O(1) promedio.
 def registrar(id_, origen, destino, prioridad):
-    try:
-        id_ = id_.strip().upper()
-        if not id_:
-            dato_invalido("el ID no puede estar vacío.")
-        elif id_ in paquetes:
-            dato_duplicado("Paquete", id_)
-        elif not origen.strip() or not destino.strip():
-            dato_invalido("origen y destino son obligatorios.")
-        elif prioridad not in PRIORIDADES:
-            dato_invalido("la prioridad debe ser 1, 2 o 3.")
-        else:
-            paquetes[id_] = {"id": id_, "origen": origen.strip(), "destino": destino.strip(),
-                             "prioridad": prioridad, "estado": "Registrado"}
-            if not agregar_paquete_archivo(paquetes[id_]):
-                del paquetes[id_]  # si no se pudo guardar, no se registra
-                return
-            print("Registrado:", texto(paquetes[id_]))
-            return id_
-    except (AttributeError, TypeError):
-        dato_invalido("ID, origen y destino deben ser texto y la prioridad un número.")
+    if not isinstance(id_, str) or not isinstance(origen, str) or not isinstance(destino, str):
+        dato_invalido("ID, origen y destino deben ser texto.")
+        return None
+    if not _prioridad_valida(prioridad):
+        dato_invalido("la prioridad debe ser 1, 2 o 3.")
+        return None
 
-# Qué hace: busca un paquete por su ID, lo muestra y lo devuelve (o None si
-#           no existe).
-# Complejidad: O(1) -> paquetes.get(id_) busca directo por llave en la tabla hash.
+    id_ = _limpiar(id_).upper()
+    origen = _limpiar(origen)
+    destino = _limpiar(destino)
+
+    if id_ == "":
+        dato_invalido("el ID no puede estar vacío.")
+        return None
+    if paquetes.existe(id_):
+        dato_duplicado("Paquete", id_)
+        return None
+    if origen == "" or destino == "":
+        dato_invalido("origen y destino son obligatorios.")
+        return None
+
+    p = [id_, origen, destino, prioridad, ESTADOS[0]]
+    if not agregar_paquete_archivo(p):
+        return None          # si no se pudo guardar, no se registra
+
+    paquetes.insertar(id_, p)
+    orden.append(id_)
+    print("Registrado:", texto(p))
+    return id_
+
+
+# Qué hace: busca un paquete por ID, lo muestra y lo devuelve (o None).
+# Complejidad: O(1) promedio.
 def consultar(id_):
-    try:
-        id_ = id_.strip().upper()
-    except AttributeError:
+    if not isinstance(id_, str):
         dato_invalido("el ID debe ser texto.")
         return None
-    p = paquetes.get(id_)
-    if p:
-        print(texto(p))
-    else:
+    id_ = id_.strip().upper()
+    p = paquetes.buscar(id_)
+    if p is None:
         dato_no_encontrado("Paquete", id_)
+        return None
+    print(texto(p))
     return p
 
-# Qué hace: muestra todos los paquetes registrados.
-# Complejidad: O(n) -> recorre y muestra cada uno de los n paquetes.
+
+# Qué hace: muestra todos los paquetes en orden de registro.
+# Complejidad: O(n)
 def listar():
-    if not paquetes:
+    if len(orden) == 0:
         print("No hay paquetes registrados.")
-    for p in paquetes.values():
-        print(texto(p))
+        return
+    for id_ in orden:
+        print(texto(paquetes.buscar(id_)))
 
-# Qué hace: cambia un campo (estado, prioridad, origen o destino) de un paquete
-#           existente, validando el valor nuevo, y actualiza el archivo.
-# Complejidad: O(n) -> buscar y cambiar el dato es O(1), pero guardar_paquetes()
-#              reescribe el archivo completo, y eso domina el costo.
+
+# Qué hace: cambia estado, prioridad, origen o destino de un paquete,
+#           validando el valor nuevo, y actualiza el archivo. True si cambió.
+# Complejidad: O(n) -> guardar_paquetes() reescribe el archivo completo.
 def modificar(id_, campo, valor):
-    try:
-        id_ = id_.strip().upper()
-        p = paquetes.get(id_)
-        if not p:
-            dato_no_encontrado("Paquete", id_)
-        elif campo not in ("estado", "prioridad", "origen", "destino"):
-            dato_invalido("campo inválido.")
-        elif (campo == "estado" and valor not in ESTADOS) or \
-             (campo == "prioridad" and valor not in PRIORIDADES) or \
-             (campo in ("origen", "destino") and not valor.strip()):
-            dato_invalido(f"valor inválido para {campo}.")
-        else:
-            p[campo] = valor.strip() if isinstance(valor, str) else valor
-            guardar_paquetes()
-            print("Actualizado:", texto(p))
-    except (AttributeError, TypeError):
-        dato_invalido("el ID y el valor tienen un tipo de dato inválido.")
+    if not isinstance(id_, str) or not isinstance(campo, str):
+        dato_invalido("el ID y el campo deben ser texto.")
+        return False
 
-# Qué hace: pide confirmación (s/n) y, si se acepta, borra el paquete del
-#           diccionario y actualiza el archivo.
-# Complejidad: O(n) -> borrar del diccionario (del) es O(1), pero
-#              guardar_paquetes() reescribe el archivo completo.
-def eliminar(id_):
-    try:
-        id_ = id_.strip().upper()
-        p = paquetes.get(id_)
-        if not p:
-            dato_no_encontrado("Paquete", id_)
-        elif input(f"¿Eliminar {texto(p)}? (s/n): ").strip().lower() == "s":
-            del paquetes[id_]
-            guardar_paquetes()
-            print("Paquete eliminado.")
+    id_ = id_.strip().upper()
+    campo = campo.strip().lower()
+    p = paquetes.buscar(id_)
+    if p is None:
+        dato_no_encontrado("Paquete", id_)
+        return False
+
+    if campo == "estado":
+        if valor not in ESTADOS:
+            dato_invalido("valor inválido para estado.")
+            return False
+        p[C_ESTADO] = valor
+    elif campo == "prioridad":
+        if not _prioridad_valida(valor):
+            dato_invalido("valor inválido para prioridad.")
+            return False
+        p[C_PRIORIDAD] = valor
+    elif campo == "origen" or campo == "destino":
+        if not isinstance(valor, str) or _limpiar(valor) == "":
+            dato_invalido(f"valor inválido para {campo}.")
+            return False
+        if campo == "origen":
+            p[C_ORIGEN] = _limpiar(valor)
         else:
-            print("Eliminación cancelada.")
-    except AttributeError:
+            p[C_DESTINO] = _limpiar(valor)
+    else:
+        dato_invalido("campo inválido.")
+        return False
+
+    guardar_paquetes()
+    print("Actualizado:", texto(p))
+    return True
+
+
+# Qué hace: pide confirmación (s/n) y, si se acepta, borra el paquete y
+#           actualiza el archivo. True si se eliminó.
+# Complejidad: O(n) -> sacar de "orden" y reescribir el archivo.
+def eliminar(id_):
+    if not isinstance(id_, str):
         dato_invalido("el ID debe ser texto.")
+        return False
+
+    id_ = id_.strip().upper()
+    p = paquetes.buscar(id_)
+    if p is None:
+        dato_no_encontrado("Paquete", id_)
+        return False
+
+    try:
+        respuesta = input(f"¿Eliminar {texto(p)}? (s/n): ").strip().lower()
     except EOFError:
         print("\nEntrada cancelada; no se eliminó nada.")
+        return False
 
-# Qué hace: busca el paquete, obtiene su origen y destino en las ubicaciones y
-#           muestra la ruta más corta entre ellos.
-# Complejidad: encontrar el paquete es O(1); ubicaciones.buscar_id recorre las
-#              ubicaciones: O(V); y rutas.ruta_mas_corta (Dijkstra de GrafoRutas)
-#              repite V veces un recorrido de V ubicaciones donde revisa la lista
-#              "visitados" (O(V)), lo que da O(V^3), con V = ubicaciones del grafo.
-#              Total: O(V^3).
+    if respuesta != "s":
+        print("Eliminación cancelada.")
+        return False
+
+    paquetes.eliminar(id_)
+    orden.remove(id_)
+    guardar_paquetes()
+    print("Paquete eliminado.")
+    return True
+
+
+# Qué hace: busca el paquete, resuelve su origen y destino (por ID o por
+#           nombre de ubicación) y muestra la ruta más corta entre ellos.
+# Complejidad: paquete O(1); resolver ubicaciones O(V); Dijkstra O(V² + E).
+#              Total: O(V² + E).
 def consultar_ruta_paquete(id_paquete):
+    if not isinstance(id_paquete, str):
+        dato_invalido("el ID debe ser texto.")
+        return None
+
     id_paquete = id_paquete.strip().upper()
-    paquete = paquetes.get(id_paquete)
-
-    if not paquete:
+    p = paquetes.buscar(id_paquete)
+    if p is None:
         dato_no_encontrado("Paquete", id_paquete)
-        return
+        return None
 
-    origen = ubicaciones.buscar_id(paquete["origen"])
-    destino = ubicaciones.buscar_id(paquete["destino"])
+    origen = ubicaciones.resolver(p[C_ORIGEN])
+    destino = ubicaciones.resolver(p[C_DESTINO])
 
-    if origen is None or destino is None:
-        dato_invalido("el origen o destino no está registrado.")
-        return
+    if origen is None:
+        dato_invalido(f"el origen '{p[C_ORIGEN]}' no está registrado como ubicación.")
+        return None
+    if destino is None:
+        dato_invalido(f"el destino '{p[C_DESTINO]}' no está registrado como ubicación.")
+        return None
 
     print("\nPaquete:", id_paquete)
-    rutas.ruta_mas_corta(origen, destino)
+    return rutas.ruta_mas_corta(origen, destino)
 
 
 cargar_paquetes()
