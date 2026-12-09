@@ -1,5 +1,6 @@
-from archivos import escribir, agregar, leer
-from excepciones import dato_no_encontrado, dato_duplicado, dato_invalido
+from Archivos import agregar_with
+from manejo_de_excepciones import dato_no_encontrado, dato_duplicado, dato_invalido
+from grafo import ubicaciones, rutas
 
 # NOTACIÓN BIG O USADA EN LOS COMENTARIOS
 #   n = cantidad de paquetes registrados.
@@ -21,12 +22,12 @@ paquetes = {}
 def linea_paquete(p):
     return "|".join(str(p[c]).replace("|", "/") for c in CAMPOS) + "\n"
 
-# Qué hace: agrega UNA línea al final del archivo (modo 'a'). Devuelve True si
-#           se pudo guardar y False si hubo error de archivo.
+# Qué hace: agrega UNA línea al final del archivo (modo 'a', con agregar_with de
+#           la librería Archivos). Devuelve True si se guardó y False si falló.
 # Complejidad: O(1) -> escribe una sola línea, no recorre los demás paquetes.
 def agregar_paquete_archivo(p):
     try:
-        agregar(ARCHIVO, linea_paquete(p))
+        agregar_with(ARCHIVO, [linea_paquete(p)])
         return True
     except IOError:
         dato_invalido("no se pudo guardar en el archivo.")
@@ -37,7 +38,8 @@ def agregar_paquete_archivo(p):
 # Complejidad: O(n) -> escribe una línea por cada paquete.
 def guardar_paquetes():
     try:
-        escribir(ARCHIVO, [linea_paquete(p) for p in paquetes.values()])
+        with open(ARCHIVO, 'w') as archivo:
+            archivo.writelines(linea_paquete(p) for p in paquetes.values())
     except IOError:
         dato_invalido("no se pudo guardar en el archivo; los cambios solo están en memoria.")
 
@@ -46,16 +48,20 @@ def guardar_paquetes():
 # Complejidad: O(n) -> lee n líneas y cada inserción al diccionario es O(1).
 def cargar_paquetes():
     try:
-        lineas = leer(ARCHIVO)
-    except UnicodeDecodeError:
-        dato_invalido("el archivo está dañado y no se pudo leer.")
-        return
-    for linea in lineas:
-        partes = linea.strip().split("|")
-        if len(partes) == 5 and partes[3] in ("1", "2", "3"):
-            p = dict(zip(CAMPOS, partes))
-            p["prioridad"] = int(p["prioridad"])
-            paquetes[p["id"]] = p
+        with open(ARCHIVO, 'r') as archivo:
+            while True:
+                linea = archivo.readline()
+                if not linea:
+                    break
+                partes = linea.strip().split("|")
+                if len(partes) == 5 and partes[3] in ("1", "2", "3"):
+                    p = dict(zip(CAMPOS, partes))
+                    p["prioridad"] = int(p["prioridad"])
+                    paquetes[p["id"]] = p
+    except FileNotFoundError:
+        pass  # primera vez: todavía no hay archivo de paquetes
+    except (IOError, UnicodeDecodeError):
+        dato_invalido("el archivo de paquetes está dañado o no se pudo leer.")
 
 
 # Qué hace: devuelve un paquete como texto legible para mostrarlo en pantalla.
@@ -159,10 +165,11 @@ def eliminar(id_):
 
 # Qué hace: busca el paquete, obtiene su origen y destino en las ubicaciones y
 #           muestra la ruta más corta entre ellos.
-# Complejidad: O(1) para encontrar el paquete + el costo de ruta_mas_corta, que
-#              depende de la librería de rutas (rutas_y_ubicaciones.py). Si usa
-#              Dijkstra con cola de prioridad sería O((V + E) log V), con V =
-#              ubicaciones y E = rutas.
+# Complejidad: encontrar el paquete es O(1); ubicaciones.buscar_id recorre las
+#              ubicaciones: O(V); y rutas.ruta_mas_corta (Dijkstra de GrafoRutas)
+#              repite V veces un recorrido de V ubicaciones donde revisa la lista
+#              "visitados" (O(V)), lo que da O(V^3), con V = ubicaciones del grafo.
+#              Total: O(V^3).
 def consultar_ruta_paquete(id_paquete):
     id_paquete = id_paquete.strip().upper()
     paquete = paquetes.get(id_paquete)
@@ -183,4 +190,3 @@ def consultar_ruta_paquete(id_paquete):
 
 
 cargar_paquetes()
-
